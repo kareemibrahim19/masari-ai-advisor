@@ -154,7 +154,7 @@ optional `language` = `ar` or `en` (auto-detected otherwise). Response: `{ "text
 
 | Endpoint | Does |
 |---|---|
-| `POST /api/auth/login` with `{ "student_id", "password" }` | `{ "token", "expires_at" (seconds since 1970), "student" (the full record) }`; 401 `Wrong student ID or password` (same answer for both); 429 after 5 wrong tries for one student (or 20 from one address) in 15 minutes, with `Retry-After` |
+| `POST /api/auth/login` with `{ "student_id", "password" }` | `{ "token", "expires_at" (seconds since 1970), "student" (the full record) }`; 401 `Wrong student ID or password` (same answer for both); 429 after 5 wrong tries for one student (or 20 from one address) in 10 minutes, with `Retry-After` |
 | `GET /api/auth/me` | `{ "student_id" }` of the token, or 401 |
 
 The website keeps the token and sends it on every request: `Authorization: Bearer <token>`. A sign-in lasts 12 hours.

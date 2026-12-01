@@ -570,7 +570,8 @@ const dict = {
   loginLabel: { ar: "كود الطالب", en: "Student ID" },
   loginPassword: { ar: "الباسورد", en: "Password" },
   loginErrNoPassword: { ar: "اكتب الباسورد.", en: "Enter your password." },
-  loginErrTooMany: { ar: "محاولات كتير، استنى شوية وجرّب تاني.", en: "Too many attempts. Wait a little and try again." },
+  // {n} = number of tries, {m} = how long to wait (filled in by the sign-in page)
+  loginErrTooMany: { ar: "انت عدّيت {n} محاولات. استنى {m} وجرّب تاني.", en: "You've used all {n} attempts. Wait {m} and try again." },
   loginErrUnavailable: {
     ar: "مقدرناش نوصل لسيرفر الدخول دلوقتي. جرّب تاني بعد شوية.",
     en: "We can't reach the sign-in server right now. Try again shortly.",

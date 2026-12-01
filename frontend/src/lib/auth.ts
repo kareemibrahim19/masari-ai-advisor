@@ -98,6 +98,10 @@ const retryAfterOf = (res: Response) => {
   return Number.isFinite(v) && v > 0 ? v : null
 }
 
+/** Wrong tries allowed before the server makes the student wait (MAX_TRIES / LOCK_SECONDS in ai/chatbot/auth.py). */
+export const MAX_TRIES = 5
+export const LOCK_SECONDS = 10 * 60
+
 export type LoginResult =
   | { ok: true; student: StudentFileEntry }
   | { ok: false; reason: "wrong" | "not_activated" | "too_many" | "unavailable"; retryAfter?: number | null }
@@ -126,7 +130,7 @@ export async function login(studentId: string, password: string): Promise<LoginR
 
 export type ActivateCheckResult =
   | { ok: true; activationToken: string; name: { ar: string; en: string } }
-  | { ok: false; reason: "no_match" | "too_many" | "unavailable" }
+  | { ok: false; reason: "no_match" | "too_many" | "unavailable"; retryAfter?: number | null }
 
 const postJson = (path: string, body: unknown) =>
   fetch(`${MASARI_API_URL}${path}`, {
@@ -145,7 +149,7 @@ export async function activateCheck(studentId: string, nationalId: string): Prom
     return { ok: false, reason: "unavailable" }
   }
   if (res.status === 401) return { ok: false, reason: "no_match" }
-  if (res.status === 429) return { ok: false, reason: "too_many" }
+  if (res.status === 429) return { ok: false, reason: "too_many", retryAfter: retryAfterOf(res) }
   if (!res.ok) return { ok: false, reason: "unavailable" }
   const data = (await res.json()) as { activation_token: string; name_ar: string; name_en: string }
   return { ok: true, activationToken: data.activation_token, name: { ar: data.name_ar, en: data.name_en } }

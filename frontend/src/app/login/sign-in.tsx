@@ -16,8 +16,8 @@ import { Bot, type BotMood } from "@/components/masari/bot"
 import { Lockup } from "@/components/masari/brand"
 import { ThemePicker } from "@/components/masari/theme-picker"
 import { useTheme } from "@/components/masari/app-shell"
-import { activateCheck } from "@/lib/auth"
-import { type DictKey, useI18n } from "@/lib/i18n"
+import { activateCheck, LOCK_SECONDS, MAX_TRIES } from "@/lib/auth"
+import { type DictKey, type Lang, useI18n } from "@/lib/i18n"
 import { greetOnDashboard } from "@/components/masari/welcome-bot"
 import { PROGRAM_COMMUNITY_URL } from "@/lib/links"
 import { useStudent } from "@/lib/student-context"
@@ -62,6 +62,8 @@ export function SignIn({ initial }: { initial: SignInMode }) {
   const [caps, setCaps] = React.useState(false)
   const [focus, setFocus] = React.useState<"code" | "nid" | "pw" | null>(null)
   const [error, setError] = React.useState<DictKey | null>(null)
+  /** Seconds the server said to wait after too many tries (fills {m} in loginErrTooMany). */
+  const [waitSeconds, setWaitSeconds] = React.useState(LOCK_SECONDS)
   /** A friendly line in the subtitle's place (not an error), e.g. why the first-time tab opened. */
   const [notice, setNotice] = React.useState<DictKey | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -128,6 +130,7 @@ export function SignIn({ initial }: { initial: SignInMode }) {
         switchTo("activate") // keeps the ID; the national ID field gets the focus
         return setNotice("actFromLogin")
       }
+      if (result.reason === "too_many") setWaitSeconds(result.retryAfter ?? LOCK_SECONDS)
       const key = result.reason === "wrong" ? "loginErrWrong" : result.reason === "too_many" ? "loginErrTooMany" : "loginErrUnavailable"
       return fail(key, result.reason === "wrong" ? loginPw : loginCode)
     }
@@ -148,6 +151,7 @@ export function SignIn({ initial }: { initial: SignInMode }) {
     const result = await activateCheck(code, nid)
     setBusy(false)
     if (!result.ok) {
+      if (result.reason === "too_many") setWaitSeconds(result.retryAfter ?? LOCK_SECONDS)
       const key = result.reason === "no_match" ? "actErrNoMatch" : result.reason === "too_many" ? "loginErrTooMany" : "loginErrUnavailable"
       return fail(key, actNid)
     }
@@ -215,7 +219,7 @@ export function SignIn({ initial }: { initial: SignInMode }) {
     active && error ? (
       <p className={`${s.sub} ${s.error}`} role="alert">
         <b aria-hidden>!</b>
-        <span>{t(error)}</span>
+        <span>{error === "loginErrTooMany" ? tooManyText(t(error), waitSeconds, lang) : t(error)}</span>
       </p>
     ) : (
       <p className={s.sub}>{t(active && notice ? notice : key)}</p>
@@ -524,6 +528,16 @@ const EVEN = HALVES.map((h) => {
   const total = len[len.length - 1]
   return Array.from({ length: 101 }, (_, k) => raw[Math.max(0, len.findIndex((l) => l >= (total * k) / 100))])
 })
+
+/** "You've used all 5 attempts. Wait 7 minutes…": the tries and the minutes left (rounded up) filled in. */
+function tooManyText(template: string, seconds: number, lang: Lang) {
+  const m = Math.max(1, Math.ceil(seconds / 60))
+  const minutes =
+    lang === "ar"
+      ? m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? `${m} دقايق` : `${m} دقيقة`
+      : m === 1 ? "1 minute" : `${m} minutes`
+  return template.replace("{n}", String(MAX_TRIES)).replace("{m}", minutes)
+}
 
 /**
  * Masari stands at the tip of the drawn line and walks with it as the student types, looks confused at an error,

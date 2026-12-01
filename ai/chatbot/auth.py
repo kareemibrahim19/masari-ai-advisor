@@ -46,9 +46,12 @@ router = APIRouter()
 _tables_ready = set()
 
 # Guessing passwords: a few tries per student, and a few more per address (one address may try many students).
-login_per_student = security.RateLimiter(limit=5, window=15 * 60)
-login_per_address = security.RateLimiter(limit=20, window=15 * 60)
-activate_per_student = security.RateLimiter(limit=5, window=15 * 60)
+# The website tells the student these numbers ("you used 5 tries, wait N minutes"), from Retry-After.
+MAX_TRIES = 5
+LOCK_SECONDS = 10 * 60
+login_per_student = security.RateLimiter(limit=MAX_TRIES, window=LOCK_SECONDS)
+login_per_address = security.RateLimiter(limit=20, window=LOCK_SECONDS)
+activate_per_student = security.RateLimiter(limit=MAX_TRIES, window=LOCK_SECONDS)
 
 ACTIVATE = "activate"  # the purpose signed into an activation token
 ACTIVATE_SECONDS = 10 * 60  # time to choose the password after the national ID was accepted
@@ -101,7 +104,8 @@ def get_session():
 
 
 def _too_many(wait: float):
-    raise HTTPException(429, "Too many tries. Wait a few minutes and try again.",
+    minutes = max(1, -(-int(wait) // 60))  # rounded up
+    raise HTTPException(429, f"Too many tries. Wait {minutes} minute{'s' * (minutes > 1)} and try again.",
                         headers={"Retry-After": str(int(wait) + 1)})
 
 

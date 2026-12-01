@@ -49,6 +49,7 @@ app.add_middleware(
     allow_origins=list(dict.fromkeys(KNOWN_ORIGINS + EXTRA_ORIGINS)),
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
+    expose_headers=["Retry-After"],  # the sign-in page reads it to say how many minutes to wait
 )
 app.include_router(auth.router)  # password sign-in; auth.check() keeps each student's data to that student
 app.include_router(chat_history.router)  # recent chats saved per student (database)
