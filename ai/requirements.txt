@@ -2,6 +2,7 @@ google-genai>=2.28,<3  # 3.x swapped httpx for httpx2 (and is a new major versio
 httpx>=0.28,<1  # chatbot/server.py imports it directly; it used to come only through google-genai
 python-dotenv
 fastapi
+opentelemetry-api<1.46  # 1.46 changed get_logger(), and fastapi's telemetry middleware then fails on every request
 uvicorn
 rank_bm25
 numpy
