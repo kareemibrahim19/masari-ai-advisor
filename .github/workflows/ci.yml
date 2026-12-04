@@ -51,6 +51,8 @@ jobs:
         run: python ai/tests/test_seats.py
       - name: Password sign-in (hashes, tokens, limits, protected endpoints)
         run: python ai/tests/test_auth.py
+      - name: Language detection (Arabic, English, Franco-Arabic)
+        run: python ai/tests/test_lang.py
 
   # After a merge to main passes the checks above, publish both parts to Vercel
   # (live site: https://masari-web-sigma.vercel.app, AI service: https://masari-ai-pink.vercel.app).
